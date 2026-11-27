@@ -1,0 +1,569 @@
+# EntradaEC | Guía de comandos para Windows PowerShell
+# ====================================================================
+# Javier Vargas · CTT–FISEI · Clases 1 y 2
+# Leer el comentario y copia solo el comando siguiente. Ejecuta un bloque a la vez. Cuando un bloque indique una condición, compruébala antes de continuar. Mantén abierta la misma terminal principal para conservar las variables que empiezan con $.
+# Punto de partida: cuenta personal de GitHub verificada, una segunda persona (CODEOWNERS) para revisar, Node.js 24, Git, GitHub CLI, VS Code y la carpeta de materiales C:\cursogit\taller. El proyecto usa SQLite y datos de práctica.
+
+# 01 | Comprobar el equipo
+# ====================================================================
+
+# Muestra la versión instalada de Git.
+git --version
+
+# Muestra la versión de GitHub CLI, que se usa para gestionar repositorios, issues, PR y ejecuciones.
+gh --version
+
+# Solo si falta gh: instala GitHub CLI y abre una nueva ventana de PowerShell.
+winget install --id GitHub.cli -e
+
+# Comprueba que Node.js corresponde a la versión 24 del taller.
+node --version
+
+# Comprueba que npm está disponible. Si Windows bloquea npm.ps1, usa npm.cmd en los comandos de esta guía.
+npm --version
+
+# Verifica que VS Code se puede abrir desde la terminal.
+code --version
+
+# Entra en la carpeta que contiene el material descomprimido.
+Set-Location C:\cursogit
+
+# Lista la interfaz de referencia. Deben aparecer index.html y app.js.
+Get-ChildItem .\taller\public
+
+# 02 | Ensayo independiente de ramas · A: botón inicial
+# ====================================================================
+
+# Crea la carpeta del ensayo. Ejecuta este paso una sola vez en una carpeta de trabajo nueva.
+mkdir entradaec-ramas
+
+# Entra en la carpeta del ensayo.
+cd entradaec-ramas
+
+# Inicializa un historial vacío y llama main a la rama inicial.
+git init -b main
+
+# Guarda el nombre del autor solo en este repositorio de ensayo.
+git config user.name "Ana"
+
+# Guarda el correo que aparecerá en los commits del ensayo.
+git config user.email "ana@example.com"
+
+# Escribe el botón inicial en un archivo HTML. Set-Content crea el archivo o reemplaza su contenido.
+Set-Content index.html '<button>Ver evento</button>' -Encoding utf8
+
+# Prepara en el índice la versión actual de index.html.
+git add index.html
+
+# Registra la instantánea preparada. Este primer commit representa A.
+git commit -m "Muestra el botón Ver evento"
+
+# Crea pruebas apuntando a A y mantiene main como rama activa.
+git branch pruebas
+
+# Crea desarrollo desde A y cambia a ella.
+git switch -c desarrollo
+
+# Muestra la rama activa con un asterisco y el último commit de cada rama. Las tres apuntan a A.
+git branch -v
+
+# 03 | B: preparar una versión y distinguirla de las ediciones posteriores
+# ====================================================================
+
+# Cambia el botón en la copia de trabajo de desarrollo.
+Set-Content index.html '<button>Reservar</button>' -Encoding utf8
+
+# Compara la copia de trabajo con el índice. Aparecen la línea retirada y la añadida.
+git diff
+
+# Prepara la versión que contiene Reservar.
+git add index.html
+
+# Compara el índice con HEAD. Esta es la versión que entrará en el próximo commit.
+git diff --staged
+# Miniensayo opcional: ahora cambia Reservar por Comprar en el editor y guarda el archivo. Ejecuta git diff y git diff --cached por separado. El primero muestra la edición posterior y el segundo muestra Reservar preparado. Vuelve a escribir Reservar en el editor y guarda antes de seguir con el ejercicio de ramas.
+
+# Registra B en desarrollo con el texto que está preparado.
+git commit -m "Cambia el botón a Reservar"
+
+# Comprueba que desarrollo avanzó y que pruebas y main siguen en A.
+git branch -v
+
+# Lee index.html tal como está guardado en main, sin cambiar la rama activa.
+git show main:index.html
+
+# Lee index.html en desarrollo para comparar los dos botones.
+git show desarrollo:index.html
+
+# 04 | C y D: promover la versión a pruebas y main
+# ====================================================================
+
+# Activa la rama de pruebas.
+git switch pruebas
+
+# Lee la copia de trabajo. Antes de integrar se espera Ver evento.
+Get-Content index.html
+
+# Avanza pruebas hasta desarrollo si no han divergido. --ff-only impide crear un commit de merge.
+git merge --ff-only desarrollo
+
+# Vuelve a leer el archivo. Ahora debe aparecer Reservar.
+Get-Content index.html
+
+# Compara las referencias tras actualizar pruebas.
+git branch -v
+
+# Activa la rama que recibirá la versión validada.
+git switch main
+
+# Avanza main hasta pruebas mediante fast-forward.
+git merge --ff-only pruebas
+
+# Confirma que las tres ramas apuntan a B.
+git branch -v
+
+# Dibuja el historial de todas las ramas con una línea por commit y etiquetas para HEAD y las referencias.
+git log --oneline --graph --decorate --all
+
+# 05 | Proyecto real: inicialización y primer commit
+# ====================================================================
+
+# Vuelve al directorio padre para crear EntradaEC fuera del ensayo de ramas.
+cd C:\cursogit
+
+# Crea la carpeta de la tienda junto a taller. Omite esta línea si ya preparaste una carpeta entradaec vacía.
+mkdir entradaec
+
+# Entra en el proyecto real.
+cd entradaec
+
+# Inicializa su repositorio con main.
+git init -b main
+
+# Muestra la rama, los archivos pendientes y el estado del índice.
+git status
+
+# Solicita el nombre que figurará como autor de los commits de este proyecto.
+$autor = Read-Host "Nombre del autor"
+
+# Solicita el correo del autor; puede ser el correo noreply de GitHub.
+$correo = Read-Host "Correo del autor"
+
+# Fija el nombre local. Identificar al autor es independiente de iniciar sesión en GitHub.
+git config user.name "$autor"
+
+# Fija el correo local del autor.
+git config user.email "$correo"
+
+# Crea el README del proyecto.
+Set-Content README.md '# EntradaEC' -Encoding utf8
+
+# Copia la lista de exclusiones del taller al directorio actual.
+Copy-Item ..\taller\.gitignore .
+
+# Prepara solo los dos archivos indicados.
+git add README.md .gitignore
+
+# Crea el primer commit de la tienda. Las comillas del mensaje deben cerrarse.
+git commit -m "Define la boletería EntradaEC"
+
+# 06 | Autorizar la cuenta y publicar main
+# ====================================================================
+
+# Inicia la autorización de GitHub CLI en el navegador usando HTTPS.
+gh auth login --hostname github.com --git-protocol https --web
+
+# Configura Git para usar las credenciales gestionadas por gh.
+gh auth setup-git
+
+# Consulta el login autenticado y guárdalo para las URL de este taller.
+$usuario = gh api user --jq .login
+
+# Muestra el login para comprobar que es la cuenta prevista.
+$usuario
+
+# Solo si el repositorio remoto aún no existe: crea entradaec vacío y público en la cuenta verificada.
+gh repo create "$usuario/entradaec" --public
+
+# Registra origin como nombre local de la URL del remoto.
+git remote add origin "https://github.com/$usuario/entradaec.git"
+
+# Muestra las URL configuradas para fetch y push.
+git remote -v
+
+# Publica main. -u vincula la rama local con origin/main para futuros pull y push.
+git push -u origin main
+# Si aparece «remote origin already exists», consulta git remote -v. Si la URL es correcta, continúa con el push. Si es incorrecta, aplica únicamente la corrección siguiente.
+
+# Solo para corregir una URL equivocada del remoto existente: actualiza origin.
+git remote set-url origin "https://github.com/$usuario/entradaec.git"
+
+# Si aparece «Repository not found», comprueba el nombre y tu permiso. WRITE, MAINTAIN o ADMIN permiten escritura sujeta a las reglas de la rama.
+gh repo view "$usuario/entradaec" --json nameWithOwner,viewerPermission
+
+# 07 | Issue y primera versión de la cartelera
+# ====================================================================
+
+# Registra la necesidad y sus criterios verificables en GitHub. Anota el número de issue devuelto.
+gh issue create --title "Consultar la cartelera de eventos" --body "Mostrar nombre, ciudad, precio y cupo. Indicar Agotado cuando el cupo sea cero."
+
+# Guarda el número real del issue para la descripción del PR que lo complete.
+$issue = Read-Host "Número del issue"
+
+# Crea y activa la rama de catálogo desde la rama actual main.
+git switch -c feat/catalogo
+
+# Crea public para los recursos que sirve el navegador.
+mkdir public
+
+# Copia los dos archivos de interfaz. PowerShell admite rutas separadas por comas.
+Copy-Item ..\taller\public\index.html, ..\taller\public\app.js public
+
+# Prepara los cambios dentro de public.
+git add public
+
+# Resume cuántos archivos y líneas están preparados. --cached equivale a --staged.
+git diff --cached --stat
+
+# Registra la incorporación de la interfaz.
+git commit -m "Incorpora la vista de la cartelera"
+
+# Copia el manifiesto, el servidor HTTP y la lógica SQLite. La expansión con llaves de Bash causaba el error «Falta un argumento».
+Copy-Item ..\taller\package.json, ..\taller\server.js, ..\taller\tienda.js .
+
+# Confirma que los tres archivos están en la raíz del proyecto.
+Get-Item .\package.json, .\server.js, .\tienda.js
+
+# Prepara los tres archivos del servicio.
+git add package.json server.js tienda.js
+
+# Guarda la integración entre la cartelera y la API local.
+git commit -m "Conecta la cartelera con la API local"
+
+# 08 | Ejecutar la tienda y consultar el cupo
+# ====================================================================
+
+# Inicia el script start de package.json. Mantén esta terminal abierta mientras dure la prueba.
+npm start
+
+# En otra terminal, consulta la lista de eventos como objetos PowerShell.
+Invoke-RestMethod -Uri 'http://localhost:3000/api/eventos'
+
+# Alternativa para ver el JSON original: invoca el ejecutable curl de Windows.
+curl.exe -s http://localhost:3000/api/eventos
+
+# Abre la tienda en el navegador para comprar y ver el comprobante.
+Start-Process 'http://localhost:3000'
+# Registra cupo inicial, comprobante y cupo final. Repite la consulta HTTP. Las compras persisten en entradas.db. Para volver a usar la terminal del servidor, pulsa Ctrl+C. Si curl -s solicita Uri, pulsa Ctrl+C y usa Invoke-RestMethod o curl.exe.
+
+# 09 | Publicar catálogo, integrar y actualizar main
+# ====================================================================
+
+# En la terminal principal de entradaec, publica la rama de catálogo y configura su seguimiento.
+git push -u origin feat/catalogo
+
+# Abre el primer PR hacia main. Usa Closes únicamente si este PR completa el issue.
+gh pr create --base main --head feat/catalogo --title "Incorpora la cartelera" --body "Muestra eventos y cupos. Closes #$issue."
+
+# Guarda el número del PR devuelto; cada repositorio asigna el suyo.
+$prCatalogo = Read-Host "Número del PR del catálogo"
+
+# Abre el PR en el navegador para revisar Files changed y fusionar cuando corresponda.
+gh pr view $prCatalogo --web
+
+# Después de que el PR figure como Merged, activa main local.
+git switch main
+
+# Descarga commits y actualiza origin/main sin integrar en la rama local.
+git fetch origin
+
+# Muestra los commits que origin/main tiene y main local todavía no.
+git log --oneline main..origin/main
+
+# Integra el avance remoto en main mediante fast-forward.
+git pull --ff-only origin main
+# Con upstream configurado también funciona git pull --ff-only. Si el avance rápido falla, inspecciona git log --oneline --graph --decorate --all y revisa la divergencia.
+
+# 10 | Pruebas de reintento y concurrencia
+# ====================================================================
+
+# Crea controles desde el main actualizado que contiene el servidor y la tienda.
+git switch -c feat/controles
+
+# Incorpora las pruebas que usan bases temporales.
+Copy-Item ..\taller\tienda.test.js .
+
+# Ejecuta el script test, que llama a node --test tienda.test.js.
+npm test
+
+# Prepara las pruebas.
+git add tienda.test.js
+
+# Registra los dos casos de negocio como un cambio independiente.
+git commit -m "Verifica reintentos y el último cupo"
+# Caso 1: misma clave y mismo evento. Se conserva el comprobante y se evita descontar dos veces. Caso 2: dos conexiones y claves distintas compiten por una entrada. Se espera una respuesta 201 y otra 409, una venta y cupo cero. El orden de los clientes puede cambiar.
+
+# 11 | CI y entrega con GitHub Actions
+# ====================================================================
+
+# Crea la carpeta del workflow; -Force permite usarla también si ya existe.
+New-Item -ItemType Directory -Force .github/workflows
+
+# Copia la definición de Actions a la ruta reconocida por GitHub.
+Copy-Item ../taller/.github/workflows/entrega.yml .github/workflows/
+
+# Lee los eventos, jobs, pasos y condiciones que se ejecutarán.
+Get-Content .github/workflows/entrega.yml
+
+# Prepara el archivo YAML específico.
+git add .github/workflows/entrega.yml
+
+# Registra el workflow.
+git commit -m "Automatiza pruebas y entrega"
+
+# Publica controles y configura su upstream.
+git push -u origin feat/controles
+
+# 12 | Colaborador, CODEOWNERS y PR de controles
+# ====================================================================
+
+# Solicita el login real del revisor, sin el signo @.
+$revisor = Read-Host "Usuario de GitHub del revisor"
+
+# Solo si falta el acceso: desde la cuenta propietaria, invita al colaborador con permiso de escritura. Debe aceptar la invitación.
+gh api --method PUT "repos/$usuario/entradaec/collaborators/$revisor" -f permission=push
+
+# Escribe dos reglas de propietarios. Set-Content reemplaza CODEOWNERS; en un repositorio existente revisa primero si ya tiene otras reglas.
+"/tienda.js @$revisor", "/.github/ @$revisor" | Set-Content .github/CODEOWNERS -Encoding ascii
+
+# Verifica que aparezcan el usuario correcto y las dos rutas.
+Get-Content .github/CODEOWNERS
+
+# Prepara las reglas de propiedad.
+git add .github/CODEOWNERS
+
+# Registra el responsable de ventas y de los archivos .github.
+git commit -m "Asigna revisión al código de ventas"
+
+# Publica el nuevo commit usando el upstream de controles.
+git push
+
+# Abre el PR que incorporará las pruebas, el workflow y CODEOWNERS en main.
+gh pr create --base main --head feat/controles --title "Integra controles de compra" --body "Incluye pruebas, workflow y responsables de revisión."
+
+# Guarda el número real del PR de controles.
+$prControles = Read-Host "Número del PR de controles"
+
+# Consulta los resultados de sus verificaciones.
+gh pr checks $prControles
+
+# Solicita la revisión por parte del colaborador con escritura.
+gh pr edit $prControles --add-reviewer $revisor
+# En GitHub, el revisor abre Files changed > Review changes > Approve > Submit review. La ruta principal continúa cuando este PR esté fusionado en main. CODEOWNERS se evalúa desde la rama base para los siguientes PR.
+
+# 13 | Configurar protección y explorar la compra con Copilot
+# ====================================================================
+# En el repositorio público de GitHub Free: Settings > Rules > Rulesets > New branch ruleset. Nombre Proteger main; estado Active; target main; bypass vacío. Requerir PR, una aprobación, revisión de code owners y el check pruebas. Si se exige aprobación por alguien distinto del último pusher, pedirla a otra persona con acceso adecuado.
+
+# Abre la carpeta entradaec en VS Code.
+code .
+# En Copilot Free, modo Ask, adjunta #tienda.js y #tienda.test.js de entradaec. Si se detiene esperando UpgradeDotNet, usa Skip para esta consulta de JavaScript.
+# PROMPT PARA EL CHAT: Lee comprar() y sus pruebas. Describe qué sucede si dos clientes envían claves distintas para la última entrada. Cita la condición SQL y propone una comprobación observable. Conserva el contrato de la API.
+# SQL para LEER en tienda.js: UPDATE evento SET cupo=cupo-1 WHERE id=? AND cupo>0. BEGIN IMMEDIATE serializa las escrituras. Solo la transacción que descuenta la última unidad y confirma la venta obtiene 201; la otra obtiene 409. La prueba con dos conexiones permite contrastarlo.
+
+# 14 | Instrucciones del repositorio y agente · ruta principal
+# ====================================================================
+
+# Después del merge del PR de controles, activa la rama principal.
+git switch main
+
+# Actualiza main para incluir las pruebas y la carpeta .github.
+git pull --ff-only origin main
+
+# Crea la rama del agente a partir de main. Ejecuta solo una de las dos rutas de creación descritas aquí.
+git switch -c feat/revision-aforo
+# VARIANTE SI CONTROLES AÚN ESPERA APROBACIÓN: en lugar del comando anterior usa git switch -c feat/revision-aforo feat/controles. Crea la rama desde controles y permite continuar el laboratorio. Si ya existe, git switch feat/revision-aforo la activa. En el PR encadenado elige la base cuyos cambios ya estás dando por incluidos.
+
+# Copia las convenciones del proyecto para Copilot.
+Copy-Item ../taller/.github/copilot-instructions.md .github/
+
+# Lee qué runtime, comportamiento de reintento y pruebas exige la tienda.
+Get-Content .github/copilot-instructions.md
+
+# Prepara las instrucciones persistentes.
+git add .github/copilot-instructions.md
+
+# Registra las instrucciones como un commit independiente.
+git commit -m "Documenta instrucciones para Copilot"
+
+# Crea el directorio donde VS Code descubre los agentes del repositorio.
+New-Item -ItemType Directory -Force .github/agents
+
+# Copia el perfil personalizado del revisor.
+Copy-Item ../taller/.github/agents/revisor-aforo.agent.md .github/agents/
+
+# Lee nombre, descripción, herramientas y formato de salida del agente.
+Get-Content .github/agents/revisor-aforo.agent.md
+
+# Prepara el perfil exacto del agente.
+git add .github/agents/revisor-aforo.agent.md
+
+# Registra la definición del agente revisor.
+git commit -m "Define el agente revisor de aforo"
+# En VS Code, selecciona revisor-aforo y encárgale localizar la condición de aforo, contrastarla con las pruebas y comunicar sus hallazgos. Anota herramientas realmente usadas, resultado y decisión de la persona revisora.
+
+# 15 | Evidencia por commit y CI
+# ====================================================================
+
+# Confirma la rama activa. Si ya estás en ella, Git indicará Already on.
+git switch feat/revision-aforo
+
+# Comprueba si hay cambios locales. La salida vacía permite asociar la prueba al contenido versionado de HEAD.
+git status --short
+
+# Ejecuta la suite y conserva el total de aprobadas, fallidas y omitidas.
+npm test
+
+# Imprime el SHA corto para documentarlo en el PR.
+git rev-parse --short HEAD
+
+# Publica la versión probada y configura el upstream.
+git push -u origin feat/revision-aforo
+
+# Actualiza las referencias de seguimiento del remoto.
+git fetch origin
+
+# Lista hasta diez ejecuciones asociadas al SHA completo de tu commit actual.
+gh run list --commit (git rev-parse HEAD) --limit 10
+# Texto para la descripción o comentario del PR: Rama [rama]; commit probado [SHA]; comando npm test; [n] aprobadas, [n] fallidas y [n] omitidas; ejecución [ID o enlace]. En el ensayo: feat/revision-aforo, 81a6466, 2 aprobadas, 0 fallidas y 0 omitidas.
+
+# 16 | Ruta ordinaria: PR del agente hacia main
+# ====================================================================
+# Usa esta ruta si partiste de main tras integrar controles. El apartado 17 reconstruye otra ruta que ya se hizo en clase; no es un paso adicional obligatorio.
+
+# Abre el PR del agente hacia la rama principal. Sustituye la evidencia de ejemplo por el resultado de tu prueba.
+gh pr create --base main --head feat/revision-aforo --title "Integra el agente revisor de aforo" --body "Incluye instrucciones y perfil del agente. Revisar evidencia local y ejecución de CI."
+# Continúa en el apartado 18 con el número del PR recién creado.
+
+# 17 | Variante histórica: el agente llegó primero a feat/catalogo
+# ====================================================================
+# Ejemplo real: #4 fusionó las instrucciones en feat/catalogo. El commit del agente se publicó después. Los números y SHA de esta sección pertenecen al ensayo y cambiarán si vuelves a crear el repositorio. Reemplázalos por los de tu ejecución.
+
+# Actualiza origin antes de comparar las ramas.
+git fetch origin
+
+# Consulta las ejecuciones del SHA del ensayo.
+gh run list --commit (git rev-parse 81a6466) --limit 10
+
+# Abre la ejecución de CI que correspondió a ese push.
+gh run view 44859241650 --web
+
+# Muestra qué ramas de seguimiento contienen exactamente ese commit.
+git branch -r --contains 81a6466
+
+# Lista los commits presentes en revision-aforo y ausentes en catalogo; en el ensayo apareció uno.
+git log --oneline origin/feat/catalogo..origin/feat/revision-aforo
+
+# Resume el cambio de revision-aforo desde el ancestro común con catalogo; apareció un archivo con seis líneas nuevas.
+git diff --stat origin/feat/catalogo...origin/feat/revision-aforo
+
+# Solo si ese cambio está pendiente y el PR anterior ya se fusionó: propone el agente hacia catálogo. Este fue el PR #5.
+gh pr create --base feat/catalogo --head feat/revision-aforo --title "Incorpora el agente revisor de aforo" --body "Añade el agente. Commit probado: 81a6466. Dos pruebas aprobadas. CI: 44859241650."
+
+# Después de fusionar el PR del agente en catálogo, actualiza las referencias locales.
+git fetch origin
+
+# Activa la rama de catálogo.
+git switch feat/catalogo
+
+# Actualiza la rama local para incluir el merge.
+git pull --ff-only origin feat/catalogo
+
+# Comprueba que el perfil integrado puede leerse desde catálogo.
+Get-Content .github\agents\revisor-aforo.agent.md
+
+# Lista PR abiertos con catálogo como origen y main como destino para evitar duplicados.
+gh pr list --state open --base main --head feat/catalogo
+
+# Solo si falta el PR final y hay cambios que integrar: abre catálogo hacia main. En el ensayo fue el PR #6.
+gh pr create --base main --head feat/catalogo --title "Entrega final de EntradaEC" --body "Integra el catálogo, las pruebas, el workflow y el agente revisor. Evidencia del agente en el PR #5."
+
+# 18 | Revisar y fusionar la entrega final
+# ====================================================================
+
+# Guarda el número real del PR final. En la sesión documentada se usó 6.
+$pr = Read-Host "Número de tu PR final"
+
+# Abre el PR en el navegador. Para un PR número 6, el comando equivalente es gh pr view 6 --web.
+gh pr view $pr --web
+
+# Consulta los checks del PR. En #6: dos exitosos, dos omitidos y ninguno fallido.
+gh pr checks $pr
+
+# Solicita aprobación a la persona autorizada, si aún está pendiente.
+gh pr edit $pr --add-reviewer $revisor
+# En el navegador: revisar Files changed y el check pruebas. El autor solicita revisión, el colaborador aprueba y se habilita Merge pull request. Si el issue sigue abierto y este PR lo resuelve, añade Closes #N en la descripción. La captura del ensayo mostraba #6 pendiente de aprobación; ejecuta los siguientes pasos cuando tu PR esté listo.
+
+# Si las reglas se cumplen y ya decidiste integrar, fusiona el PR. Este comando es la alternativa al botón Merge pull request.
+gh pr merge $pr --merge
+
+# Verifica si el estado ya indica MERGED y consulta el commit integrado.
+gh pr view $pr --json state,mergeCommit
+
+# 19 | Encontrar y descargar el artefacto tras integrar en main
+# ====================================================================
+
+# Obtén el SHA completo del merge. Si no hay SHA, verifica que el PR figure como MERGED antes de continuar.
+$sha = gh pr view $pr --json mergeCommit --jq '.mergeCommit.oid'
+
+# Busca el workflow entrega.yml activado por push a main para el SHA exacto.
+gh run list --workflow entrega.yml --branch main --event push --commit $sha
+
+# Guarda el ID de ejecución que aparece en la columna ID. Es independiente del número del PR.
+$run = Read-Host "ID de la ejecución de Actions"
+
+# Abre la ejecución y consulta los jobs pruebas y entrega.
+gh run view $run --web
+
+# Si el artefacto entradaec está disponible, descárgalo en una carpeta de evidencias fuera del repositorio.
+gh run download $run --name entradaec --dir "..\evidencia-$run"
+
+# Activa main para reproducir la entrega localmente.
+git switch main
+
+# Trae la versión integrada.
+git pull --ff-only origin main
+
+# Imprime la versión que vas a comprobar.
+git rev-parse --short HEAD
+
+# Prueba esa versión y registra los resultados del ensayo final.
+npm test
+
+# Inicia la tienda para registrar cupo, compra y comprobante desde el navegador.
+npm start
+# Diagnóstico del 404: gh run view 6 --web busca la ejecución número 6. Para abrir el PR usa gh pr view 6 --web. Para el run usa gh run view seguido del ID real de Actions. Si entrega figura como skipped en el PR, consulta el push a main después del merge.
+
+# 20 | Opcional y destructivo: repetir el taller con el mismo nombre
+# ====================================================================
+# Elimina el repositorio remoto únicamente si decides borrar el ejercicio anterior. Antes, conserva evidencias, enlaces, resultados, capturas y artefactos. Un respaldo local de Git no guarda los issues, PR ni reglas de GitHub. La carpeta taller debe quedar disponible. Para conservar todo el ejercicio remoto, crea otro repositorio con un nombre diferente.
+
+# Sal del proyecto y sitúate en su carpeta padre.
+Set-Location C:\cursogit
+
+# Consulta la cuenta autenticada si abriste una nueva terminal.
+$usuario = gh api user --jq .login
+
+# Verifica el repositorio exacto que se pretende eliminar.
+gh repo view "$usuario/entradaec" --json nameWithOwner
+
+# Respalda el proyecto local cambiando el nombre de su carpeta. El sufijo de fecha y hora distingue cada intento.
+Rename-Item -LiteralPath .\entradaec -NewName "entradaec-respaldo-$(Get-Date -Format yyyyMMdd-HHmmss)"
+
+# Solo si decidiste eliminar el repositorio remoto verificado: inicia el borrado y lee la confirmación interactiva.
+gh repo delete "$usuario/entradaec"
+
+# Solo si GitHub informa que falta el permiso de borrado: autoriza ese alcance y vuelve a ejecutar el comando de eliminación si mantienes la decisión.
+gh auth refresh -h github.com -s delete_repo
+# Para repetir, vuelve al apartado 05. Si también repites el ensayo de ramas, usa una carpeta de ensayo nueva.
+
